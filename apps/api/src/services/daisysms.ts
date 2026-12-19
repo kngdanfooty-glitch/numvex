@@ -4,10 +4,11 @@ import type { BuyProvider } from './providers/types.js';
 import { cred } from './credentials.service.js';
 
 /*
- * DaisySMS (USA numbers). It speaks the "handler_api.php" protocol: plain-text answers such as
+ * DaisySMS, now called DaraSMS (USA numbers). It speaks the "handler_api.php" protocol: plain-text answers such as
  * "ACCESS_NUMBER:<id>:<number>", "STATUS_WAIT_CODE", "STATUS_OK:<code>", "NO_NUMBERS", "NO_MONEY".
  */
-const BASE = 'https://daisysms.io/stubs/handler_api.php';
+// DaisySMS is now DaraSMS: same protocol, new address (https://darasms.com/docs/api).
+const BASE = 'https://darasms.com/stubs/handler_api.php';
 
 async function call(params: Record<string, string>): Promise<string> {
   const key = cred('DAISYSMS_API_KEY');

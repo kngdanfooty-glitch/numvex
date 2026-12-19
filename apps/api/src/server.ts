@@ -2,6 +2,7 @@ import { buildApp } from './app.js';
 import { env } from './config/env.js';
 import { connectMongo, disconnectMongo } from './db/mongoose.js';
 import { loadSettings } from './services/settings.service.js';
+import { loadCredentials } from './services/credentials.service.js';
 import { startBoostJob } from './jobs/boostJob.js';
 import { startRentalJob } from './jobs/rentalJob.js';
 import { startTelegramJob } from './jobs/telegramJob.js';
@@ -11,6 +12,7 @@ import { warmCatalogs } from './services/numbers.service.js';
 
 async function main() {
   await connectMongo();
+  await loadCredentials(); // provider logins saved from the admin panel (encrypted in the database)
   await loadSettings(); // prices and service switches saved from the admin panel
 
   const app = buildApp();

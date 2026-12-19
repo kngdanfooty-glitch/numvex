@@ -3,6 +3,7 @@ import { AppError } from '../../lib/errors.js';
 import { providerFetch } from '../../lib/providerFetch.js';
 import { rates } from '../settings.service.js';
 import type { ProviderRentalOption, ProviderSms, RentalProvider } from './types.js';
+import { cred } from '../credentials.service.js';
 
 /*
  * JuicySMS v2 rentals (Netherlands and United Kingdom). Same bearer key as the one-time numbers; prices in EUR.
@@ -21,7 +22,7 @@ const COUNTRIES: RentalCountry[] = [
 ];
 
 function key(): string {
-  const k = process.env.JUICYSMS_API_KEY;
+  const k = cred('JUICYSMS_API_KEY');
   if (!k) {
     console.error('[config] JUICYSMS_API_KEY missing: this server is switched off for users');
     throw new AppError(503, 'server_not_configured', "This server isn't set up yet.");

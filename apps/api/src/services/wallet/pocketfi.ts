@@ -1,6 +1,7 @@
 import { env } from '../../config/env.js';
 import { AppError } from '../../lib/errors.js';
 import { providerFetch } from '../../lib/providerFetch.js';
+import { cred } from '../credentials.service.js';
 
 /*
  * PocketFi (docs: developer.pocketfi.ng/docs). JSON with `Authorization: Bearer <token>`.
@@ -35,18 +36,18 @@ export interface NewAccountInput {
 }
 
 export async function createAccount(input: NewAccountInput): Promise<CreatedAccount> {
-  if (!env.POCKETFI_API_TOKEN || !env.POCKETFI_BUSINESS_ID) {
+  if (!cred('POCKETFI_API_TOKEN') || !cred('POCKETFI_BUSINESS_ID')) {
     throw new AppError(503, 'server_not_configured', "Bank transfer funding isn't set up yet.");
   }
   const res = await providerFetch(`${base()}/virtual-accounts/create`, {
     method: 'POST',
-    headers: { authorization: `Bearer ${env.POCKETFI_API_TOKEN}`, accept: 'application/json', 'content-type': 'application/json' },
+    headers: { authorization: `Bearer ${cred('POCKETFI_API_TOKEN')}`, accept: 'application/json', 'content-type': 'application/json' },
     body: JSON.stringify({
       first_name: input.firstName,
       last_name: input.lastName,
       phone: input.phone,
       email: input.email,
-      businessId: env.POCKETFI_BUSINESS_ID,
+      businessId: cred('POCKETFI_BUSINESS_ID'),
       bank: env.POCKETFI_BANK,
     }),
   });

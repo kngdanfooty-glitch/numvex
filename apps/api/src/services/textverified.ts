@@ -1,6 +1,7 @@
 import { AppError } from '../lib/errors.js';
 import { providerFetch } from '../lib/providerFetch.js';
 import type { BuyProvider, ProviderStatus } from './providers/types.js';
+import { cred } from './credentials.service.js';
 
 /*
  * TextVerified v2 (US numbers). Unlike the handler_api servers it is a JSON API with a bearer token:
@@ -18,8 +19,8 @@ let cached: { token: string; expiresAt: number } | null = null;
 async function token(): Promise<string> {
   // Reuse the token until a minute before it expires.
   if (cached && cached.expiresAt - 60_000 > Date.now()) return cached.token;
-  const key = process.env.TEXTVERIFIED_API_KEY;
-  const user = process.env.TEXTVERIFIED_USERNAME;
+  const key = cred('TEXTVERIFIED_API_KEY');
+  const user = cred('TEXTVERIFIED_USERNAME');
   if (!key || !user) {
     console.error(`[textverified] not configured: TEXTVERIFIED_API_KEY / TEXTVERIFIED_USERNAME missing`);
     throw new AppError(503, 'server_not_configured', 'This server is temporarily unavailable. Try another server.');

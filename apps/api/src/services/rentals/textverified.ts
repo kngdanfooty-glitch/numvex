@@ -2,6 +2,7 @@ import type { RentalCountry } from '@numvexs/shared';
 import { AppError } from '../../lib/errors.js';
 import { providerFetch } from '../../lib/providerFetch.js';
 import type { ProviderRentalOption, ProviderSms, RentalProvider } from './types.js';
+import { cred } from '../credentials.service.js';
 
 /*
  * TextVerified v2 rentals (US). Same sign-in as the one-time numbers (X-API-KEY + X-API-USERNAME -> bearer token). We sell only
@@ -28,8 +29,8 @@ let cached: { token: string; expiresAt: number } | null = null;
 
 async function token(): Promise<string> {
   if (cached && cached.expiresAt - 60_000 > Date.now()) return cached.token;
-  const key = process.env.TEXTVERIFIED_API_KEY;
-  const user = process.env.TEXTVERIFIED_USERNAME;
+  const key = cred('TEXTVERIFIED_API_KEY');
+  const user = cred('TEXTVERIFIED_USERNAME');
   if (!key || !user) {
     console.error('[config] TEXTVERIFIED_API_KEY / TEXTVERIFIED_USERNAME missing: this server is switched off for users');
     throw new AppError(503, 'server_not_configured', "This server isn't set up yet.");

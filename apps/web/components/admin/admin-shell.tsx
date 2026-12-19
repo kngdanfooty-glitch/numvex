@@ -33,6 +33,7 @@ const NAV: NavItem[] = [
   { href: '/admin/pricing', label: 'Pricing', icon: 'sliders', modules: ['prices'] },
   { href: '/admin/services', label: 'Services', icon: 'bolt', modules: ['settings'] },
   { href: '/admin/team', label: 'Admin team', icon: 'idcard', modules: 'super' },
+  { href: '/admin/credentials', label: 'Credentials', icon: 'key', modules: 'super' },
   { href: '/admin/audit', label: 'Audit log', icon: 'key', modules: 'super' },
 ];
 

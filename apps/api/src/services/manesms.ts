@@ -1,6 +1,7 @@
 import { AppError, badRequest } from '../lib/errors.js';
 import { providerFetch } from '../lib/providerFetch.js';
 import type { BuyProvider, PriceTier, ProviderStatus } from './providers/types.js';
+import { cred } from './credentials.service.js';
 
 /*
  * ManeSMS (many countries), the SMS-Activate "handler_api.php" protocol (manesms.com/api-docs):
@@ -18,7 +19,7 @@ const busy = () => new AppError(429, 'server_busy', 'This server is busy right n
 const unavailable = () => new AppError(503, 'server_unavailable', 'This server is temporarily unavailable. Try another server.');
 
 function key(): string {
-  const k = process.env.MANESMS_API_KEY;
+  const k = cred('MANESMS_API_KEY');
   if (!k) {
     console.error(`[manesms] not configured: MANESMS_API_KEY missing`);
     throw new AppError(503, 'server_not_configured', 'This server is temporarily unavailable. Try another server.');

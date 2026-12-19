@@ -16,6 +16,7 @@ import { smspoolProvider } from './smspool.js';
 import type { BuyProvider, QuoteOptions } from './providers/types.js';
 import { textverifiedProvider } from './textverified.js';
 import { rates } from './settings.service.js';
+import { cred } from './credentials.service.js';
 
 /*
  * How long a user waits for a code: at most 7 minutes. That is the countdown on the page, how long the poll job keeps asking the provider,
@@ -75,16 +76,16 @@ async function handlerApi(base: string, key: string, keepServiceOrder = false): 
 
 const adapters: Record<NumberServerId, () => Promise<Omit<NumberCatalog, 'server'>>> = {
   manesms: () =>
-    handlerApi(process.env.MANESMS_BASE_URL ?? 'https://manesms.com/stubs/handler_api.php', needKey(process.env.MANESMS_API_KEY, 'MANESMS_API_KEY'), true),
+    handlerApi(process.env.MANESMS_BASE_URL ?? 'https://manesms.com/stubs/handler_api.php', needKey(cred('MANESMS_API_KEY'), 'MANESMS_API_KEY'), true),
 
   herosms: () =>
-    handlerApi('https://hero-sms.com/stubs/handler_api.php', needKey(process.env.HEROSMS_API_KEY, 'HEROSMS_API_KEY')),
+    handlerApi('https://hero-sms.com/stubs/handler_api.php', needKey(cred('HEROSMS_API_KEY'), 'HEROSMS_API_KEY')),
 
   smsbower: () =>
-    handlerApi(process.env.SMSBOWER_BASE_URL ?? 'https://smsbower.page/stubs/handler_api.php', needKey(process.env.SMSBOWER_API_KEY, 'SMSBOWER_API_KEY')),
+    handlerApi(process.env.SMSBOWER_BASE_URL ?? 'https://smsbower.page/stubs/handler_api.php', needKey(cred('SMSBOWER_API_KEY'), 'SMSBOWER_API_KEY')),
 
   smspool: async () => {
-    const headers = { Authorization: `Bearer ${needKey(process.env.SMSPOOL_API_KEY, 'SMSPOOL_API_KEY')}` };
+    const headers = { Authorization: `Bearer ${needKey(cred('SMSPOOL_API_KEY'), 'SMSPOOL_API_KEY')}` };
     const countries = await getJson('https://api.smspool.net/country/retrieve_all', headers);
     const services = await getJson('https://api.smspool.net/service/retrieve_all', headers);
     return {
@@ -109,8 +110,8 @@ const adapters: Record<NumberServerId, () => Promise<Omit<NumberCatalog, 'server
 
   // TextVerified: swap the API key for a short-lived token, then ask for the service list. US numbers only.
   textverified: async () => {
-    const key = needKey(process.env.TEXTVERIFIED_API_KEY, 'TEXTVERIFIED_API_KEY');
-    const user = needKey(process.env.TEXTVERIFIED_USERNAME, 'TEXTVERIFIED_USERNAME');
+    const key = needKey(cred('TEXTVERIFIED_API_KEY'), 'TEXTVERIFIED_API_KEY');
+    const user = needKey(cred('TEXTVERIFIED_USERNAME'), 'TEXTVERIFIED_USERNAME');
     const auth = await providerFetch('https://www.textverified.com/api/pub/v2/auth', {
       method: 'POST',
       headers: { 'X-API-KEY': key, 'X-API-USERNAME': user },
@@ -143,7 +144,7 @@ const adapters: Record<NumberServerId, () => Promise<Omit<NumberCatalog, 'server
   // JuicySMS v2 (documented at juicysms.com/api, bearer key). It has no country-list call, so the
   // countries are the six its docs name; a service's price only appears once a country is chosen.
   juicysms: async () => {
-    const key = needKey(process.env.JUICYSMS_API_KEY, 'JUICYSMS_API_KEY');
+    const key = needKey(cred('JUICYSMS_API_KEY'), 'JUICYSMS_API_KEY');
     const res = await getJson('https://juicysms.com/api/v2/services', { Authorization: `Bearer ${key}` });
     return {
       countries: [

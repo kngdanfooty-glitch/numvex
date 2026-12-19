@@ -7,6 +7,7 @@ import { User } from '../models/User.js';
 import { VirtualAccount } from '../models/VirtualAccount.js';
 import { WalletDeposit } from '../models/WalletDeposit.js';
 import * as pocketfi from './wallet/pocketfi.js';
+import { cred } from './credentials.service.js';
 
 /*
  * Funding the wallet by bank transfer.
@@ -90,12 +91,13 @@ export async function listDeposits(userId: string): Promise<WalletDepositView[]>
 /* ---------------- webhook ---------------- */
 
 /** Is a webhook secret configured at all? (Logged when a webhook is refused.) */
-export const webhookSecretIsSet = () => Boolean(env.POCKETFI_WEBHOOK_SECRET);
+export const webhookSecretIsSet = () => Boolean(cred('POCKETFI_WEBHOOK_SECRET'));
 
 /** True only when `signature` is HMAC-SHA512(raw body, POCKETFI_WEBHOOK_SECRET) in hex. With no secret set, nothing is ever valid. */
 export function signatureIsValid(rawBody: Buffer, signature: string | undefined): boolean {
-  if (!env.POCKETFI_WEBHOOK_SECRET || !signature) return false;
-  const expected = createHmac('sha512', env.POCKETFI_WEBHOOK_SECRET).update(rawBody).digest('hex');
+  const secret = cred('POCKETFI_WEBHOOK_SECRET');
+  if (!secret || !signature) return false;
+  const expected = createHmac('sha512', secret).update(rawBody).digest('hex');
   const given = signature.trim().toLowerCase();
   return given.length === expected.length && timingSafeEqual(Buffer.from(given), Buffer.from(expected));
 }

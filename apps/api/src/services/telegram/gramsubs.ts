@@ -2,6 +2,7 @@ import type { TelegramOrderStatus, TelegramService } from '@numvexs/shared';
 import { env } from '../../config/env.js';
 import { AppError } from '../../lib/errors.js';
 import { providerFetch } from '../../lib/providerFetch.js';
+import { cred } from '../credentials.service.js';
 
 /*
  * GramSubs (docs: www.gramsubs.com/developer/docs). JSON, `Authorization: Bearer <key>`, 60 requests a minute per key.
@@ -33,7 +34,7 @@ export type CreateResult =
 const unavailable = () => new AppError(503, 'server_unavailable', 'Telegram orders are temporarily unavailable. Please try again later.');
 
 function key(): string {
-  const k = env.GRAMSUBS_SECRET_KEY || env.GRAMSUBS_API_KEY;
+  const k = cred('GRAMSUBS_SECRET_KEY') || env.GRAMSUBS_API_KEY;
   if (!k) {
     console.error('[config] GRAMSUBS_SECRET_KEY missing: this server is switched off for users');
     throw new AppError(503, 'server_not_configured', "Telegram orders aren't set up yet.");

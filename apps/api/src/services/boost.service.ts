@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { AppError } from '../lib/errors.js';
 import { providerFetch } from '../lib/providerFetch.js';
 import { rates } from './settings.service.js';
+import { cred } from './credentials.service.js';
 
 /*
  * The three boost servers are SMM panels that all speak the same standard "v2" API:
@@ -27,7 +28,7 @@ export class PanelError extends AppError {
 
 async function callPanel(server: BoostServerId, params: Record<string, string>): Promise<unknown> {
   const { url, keyEnv } = PANELS[server];
-  const key = process.env[keyEnv];
+  const key = cred(keyEnv);
   if (!key) {
     console.error(`[boost] not configured: ${keyEnv} missing`);
     throw new AppError(503, 'server_not_configured', 'This server is temporarily unavailable. Try another server.');

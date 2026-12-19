@@ -1,6 +1,7 @@
 import { AppError } from '../lib/errors.js';
 import { providerFetch } from '../lib/providerFetch.js';
 import type { BuyProvider } from './providers/types.js';
+import { cred } from './credentials.service.js';
 
 /*
  * DaisySMS (USA numbers). It speaks the "handler_api.php" protocol: plain-text answers such as
@@ -9,7 +10,7 @@ import type { BuyProvider } from './providers/types.js';
 const BASE = 'https://daisysms.io/stubs/handler_api.php';
 
 async function call(params: Record<string, string>): Promise<string> {
-  const key = process.env.DAISYSMS_API_KEY;
+  const key = cred('DAISYSMS_API_KEY');
   if (!key) {
     console.error(`[daisysms] not configured: DAISYSMS_API_KEY missing`);
     throw new AppError(503, 'server_not_configured', 'This server is temporarily unavailable. Try another server.');

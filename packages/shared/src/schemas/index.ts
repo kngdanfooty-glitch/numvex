@@ -10,3 +10,4 @@ export * from './telegram';
 export * from './rentals';
 export * from './esim';
 export * from './reserved';
+export * from './credentials';

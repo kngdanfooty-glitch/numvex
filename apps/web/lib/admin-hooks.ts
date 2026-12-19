@@ -9,6 +9,7 @@ import type {
   AdminUserDetail,
   AdminUserRow,
   AuditEntry,
+  CredentialGroupView,
   DashboardData,
   FinanceReport,
   OrderKind,
@@ -127,5 +128,27 @@ export function useAudit(p: { module?: string; page: number }) {
     queryFn: () => apiFetch<Paged<AuditEntry>>(`/v1/admin/audit${qs({ ...p, limit: 30 })}`),
     retry: false,
     placeholderData: (prev) => prev,
+  });
+}
+
+export function useCredentials() {
+  return useQuery({ queryKey: [...A, 'credentials'], queryFn: () => apiFetch<{ groups: CredentialGroupView[] }>('/v1/admin/credentials'), retry: false });
+}
+export function useSaveCredential() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { name: string; value: string; password: string }) => apiFetch<{ groups: CredentialGroupView[] }>('/v1/admin/credentials', { method: 'PUT', body: v }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...A, 'credentials'] }),
+  });
+}
+// A plain call, not a cached query: the secret should not stay in memory after it is copied.
+export function revealCredential(v: { name: string; password: string }) {
+  return apiFetch<{ value: string }>('/v1/admin/credentials/reveal', { method: 'POST', body: v });
+}
+export function useRemoveCredential() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { name: string; password: string }) => apiFetch<{ groups: CredentialGroupView[] }>('/v1/admin/credentials', { method: 'DELETE', body: v }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...A, 'credentials'] }),
   });
 }

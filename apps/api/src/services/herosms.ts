@@ -1,6 +1,7 @@
 import { AppError, badRequest } from '../lib/errors.js';
 import { providerFetch } from '../lib/providerFetch.js';
 import type { BuyProvider, PriceTier, ProviderStatus } from './providers/types.js';
+import { cred } from './credentials.service.js';
 
 /*
  * HeroSMS (numbers in ~195 countries). Copied from how FloZap does it:
@@ -18,7 +19,7 @@ const OFFERS = 'https://hero-sms.com/api/v1/activations/offers';
 const busy = () => new AppError(429, 'server_busy', 'This server is busy right now. Try again in a few seconds.');
 
 function key(): string {
-  const k = process.env.HEROSMS_API_KEY;
+  const k = cred('HEROSMS_API_KEY');
   if (!k) {
     console.error(`[herosms] not configured: HEROSMS_API_KEY missing`);
     throw new AppError(503, 'server_not_configured', 'This server is temporarily unavailable. Try another server.');

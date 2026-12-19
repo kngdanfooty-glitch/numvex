@@ -1,6 +1,7 @@
 import { AppError, badRequest } from '../lib/errors.js';
 import { providerFetch } from '../lib/providerFetch.js';
 import type { BuyProvider, PriceTier, ProviderStatus } from './providers/types.js';
+import { cred } from './credentials.service.js';
 
 /*
  * SMSPool (numbers in ~150 countries). Form-encoded POSTs with the key in the body, copied from how FloZap does it:
@@ -18,7 +19,7 @@ const LIST_TTL_MS = 30 * 1000; // one list covers every country for a service, s
 const busy = () => new AppError(429, 'server_busy', 'This server is busy right now. Try again in a few seconds.');
 
 function key(): string {
-  const k = process.env.SMSPOOL_API_KEY;
+  const k = cred('SMSPOOL_API_KEY');
   if (!k) {
     console.error(`[smspool] not configured: SMSPOOL_API_KEY missing`);
     throw new AppError(503, 'server_not_configured', 'This server is temporarily unavailable. Try another server.');

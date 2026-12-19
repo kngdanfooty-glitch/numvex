@@ -3,6 +3,7 @@ import { AppError, badRequest } from '../lib/errors.js';
 import { providerFetch } from '../lib/providerFetch.js';
 import type { BuyProvider, ProviderStatus } from './providers/types.js';
 import { rates } from './settings.service.js';
+import { cred } from './credentials.service.js';
 
 /*
  * JuicySMS v2 (US, UK, NL, PH, PL, DE one-time numbers). Bearer-key JSON API, prices in EUR:
@@ -20,7 +21,7 @@ const LIST_TTL_MS = 30 * 1000;
 const BUSY_MESSAGE = 'This server can only give out one number at a time and is busy right now. Try again in a minute, or use another server.';
 
 function key(): string {
-  const k = process.env.JUICYSMS_API_KEY;
+  const k = cred('JUICYSMS_API_KEY');
   if (!k) {
     console.error(`[juicysms] not configured: JUICYSMS_API_KEY missing`);
     throw new AppError(503, 'server_not_configured', 'This server is temporarily unavailable. Try another server.');

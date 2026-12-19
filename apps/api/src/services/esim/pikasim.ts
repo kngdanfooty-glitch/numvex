@@ -2,6 +2,7 @@ import type { EsimCountry, EsimDetails } from '@numvexs/shared';
 import { AppError } from '../../lib/errors.js';
 import { providerFetch } from '../../lib/providerFetch.js';
 import type { EsimProvider, ProviderPlan } from './types.js';
+import { cred } from '../credentials.service.js';
 
 /*
  * PikaSim reseller eSIMs. JSON over HTTPS, the key in the X-API-Key header, prices in integer US cents (already our reseller price).
@@ -21,7 +22,7 @@ const badReply = () => new AppError(502, 'provider_error', 'The server did not a
 const busy = () => new AppError(429, 'server_busy', 'This server is busy right now. Try again in a few seconds.');
 
 function key(): string {
-  const k = process.env.PIKASIM_API_KEY;
+  const k = cred('PIKASIM_API_KEY');
   if (!k) {
     console.error('[config] PIKASIM_API_KEY missing: this server is switched off for users');
     throw new AppError(503, 'server_not_configured', "This server isn't set up yet.");

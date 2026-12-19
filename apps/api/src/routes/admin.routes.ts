@@ -14,9 +14,13 @@ import {
   suspendSchema,
   updateAdminSchema,
   userListQuerySchema,
+  removeCredentialSchema,
+  revealCredentialSchema,
+  saveCredentialSchema,
 } from '@numvexs/shared';
 import { requireAdmin, requirePermission, requireSuperAdmin } from '../middleware/admin.js';
 import { requireAuth } from '../middleware/auth.js';
+import * as credentials from '../services/credentials.service.js';
 import * as admin from '../services/admin.service.js';
 import * as panel from '../services/adminPanel.service.js';
 import * as settings from '../services/adminSettings.service.js';
@@ -118,6 +122,19 @@ router.delete('/team/:id', requireSuperAdmin, async (req, res) => {
   await team.revokeAdmin(res.locals.userId, id(req.params.id));
   res.json({ ok: true });
 });
+router.get('/credentials', requireSuperAdmin, async (_req, res) => {
+  res.json({ groups: await credentials.credentialsView() });
+});
+router.post('/credentials/reveal', requireSuperAdmin, async (req, res) => {
+  res.set('Cache-Control', 'no-store').json(await credentials.revealCredential(res.locals.userId, revealCredentialSchema.parse(req.body)));
+});
+router.put('/credentials', requireSuperAdmin, async (req, res) => {
+  res.json({ groups: await credentials.saveCredential(res.locals.userId, saveCredentialSchema.parse(req.body)) });
+});
+router.delete('/credentials', requireSuperAdmin, async (req, res) => {
+  res.json({ groups: await credentials.removeCredential(res.locals.userId, removeCredentialSchema.parse(req.body)) });
+});
+
 router.get('/audit', requireSuperAdmin, async (req, res) => {
   const q = auditQuerySchema.parse(req.query);
   res.json(await panel.listAudit(q.module, q.page, q.limit));

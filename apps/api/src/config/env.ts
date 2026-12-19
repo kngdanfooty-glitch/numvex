@@ -43,7 +43,7 @@ const schema = z.object({
   POCKETFI_WEBHOOK_SECRET: z.string().optional(),
   POCKETFI_BANK: z.enum(['paga', 'kuda', '9psb', 'saveheaven']).default('paga'),
   NUMBER_MARKUP_PERCENT: z.coerce.number().min(0).default(30),
-  // Encrypts provider logins saved from the admin panel (any long random string). REQUIRED in production before saving any. Changing it makes saved logins unreadable.
+  // Encrypts provider logins saved from the admin panel (any long random string). Optional: without it the JWT secret is used. Setting or changing it later makes already-saved logins unreadable.
   CREDENTIALS_ENCRYPTION_KEY: z.string().min(16, 'CREDENTIALS_ENCRYPTION_KEY must be at least 16 characters').optional(),
   EMAIL_FROM: z.string().default('NumVex <no-reply@localhost>'), // must be (or be allowed by) the SMTP mailbox, or the mail server rejects it
 });

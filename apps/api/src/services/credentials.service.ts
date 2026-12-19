@@ -9,8 +9,9 @@ import { User } from '../models/User.js';
 
 /*
  * Provider logins saved from the admin panel.
- *  - Stored encrypted (AES-256-GCM) with a key made from CREDENTIALS_ENCRYPTION_KEY. In production that variable is required;
- *    in development/tests the JWT secret stands in so nothing extra is needed.
+ *  - Stored encrypted (AES-256-GCM). The key is made from CREDENTIALS_ENCRYPTION_KEY when the server has one, otherwise from the server's
+ *    JWT secret, so saving works with no extra setting. Changing that secret (or adding CREDENTIALS_ENCRYPTION_KEY later) makes
+ *    already-saved logins unreadable: the server then uses the .env value and logs it, and the logins must be saved again.
  *  - The rest of the code reads them with `cred('NAME')`: synchronous, from memory (refreshed at start-up, every 30 seconds, and
  *    the moment an admin saves). A value saved in the panel wins; otherwise the .env value is used, so existing setups keep working.
  *  - Secrets are never in the page list and never logged. A super admin can copy one value at a time by typing their password
@@ -21,8 +22,7 @@ let loadedAt = 0;
 const TTL_MS = 30_000;
 
 const encryptionKey = () => {
-  const secret = env.CREDENTIALS_ENCRYPTION_KEY ?? (env.NODE_ENV === 'production' ? undefined : env.JWT_ACCESS_SECRET);
-  if (!secret) throw badRequest('encryption_key_missing', 'Set CREDENTIALS_ENCRYPTION_KEY on the server before saving credentials here.');
+  const secret = env.CREDENTIALS_ENCRYPTION_KEY ?? env.JWT_ACCESS_SECRET; // JWT_ACCESS_SECRET is always set (the server will not start without it)
   return createHash('sha256').update(secret).digest();
 };
 

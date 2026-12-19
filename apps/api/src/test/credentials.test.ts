@@ -27,6 +27,19 @@ describe('provider credentials from the admin panel', () => {
     expect(decryptValue(stored)).toBe('sk-secret-1234');
   });
 
+  it('saves in production with no CREDENTIALS_ENCRYPTION_KEY (the JWT secret is used)', async () => {
+    const { env } = await import('../config/env.js');
+    const saved = { node: env.NODE_ENV, key: env.CREDENTIALS_ENCRYPTION_KEY };
+    env.NODE_ENV = 'production';
+    env.CREDENTIALS_ENCRYPTION_KEY = undefined;
+    try {
+      expect(decryptValue(encryptValue('works-without-a-key'))).toBe('works-without-a-key');
+    } finally {
+      env.NODE_ENV = saved.node;
+      env.CREDENTIALS_ENCRYPTION_KEY = saved.key;
+    }
+  });
+
   it('saves encrypted, never returns the secret, and the server uses it over .env', async () => {
     const c = await admin();
     process.env.PEAKERR_API_KEY = 'from-env-0000';

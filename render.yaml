@@ -53,7 +53,7 @@ services:
       - key: POCKETFI_WEBHOOK_SECRET
         sync: false
       # Provider keys: leave a value empty and that server shows "not set up yet".
-      - key: DAISYSMS_API_KEY
+      - key: DARASMS_API_KEY
         sync: false
       - key: SMSPOOL_API_KEY
         sync: false

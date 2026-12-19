@@ -22,7 +22,7 @@ const key = (name: string, label = 'API key'): CredentialField => ({ name, label
 const plain = (name: string, label: string, optional = false): CredentialField => ({ name, label, secret: false, optional });
 
 export const CREDENTIAL_GROUPS: CredentialGroup[] = [
-  { id: 'daisysms', label: 'DaisySMS', area: 'Numbers', fields: [key('DAISYSMS_API_KEY')] },
+  { id: 'daisysms', label: 'DaraSMS', area: 'Numbers', fields: [key('DARASMS_API_KEY')] },
   { id: 'textverified', label: 'TextVerified', area: 'Numbers', fields: [key('TEXTVERIFIED_API_KEY'), plain('TEXTVERIFIED_USERNAME', 'Account email / username')] },
   { id: 'smspool', label: 'SMSPool (numbers)', area: 'Numbers', fields: [key('SMSPOOL_API_KEY')] },
   { id: 'herosms', label: 'HeroSMS', area: 'Numbers', fields: [key('HEROSMS_API_KEY')] },

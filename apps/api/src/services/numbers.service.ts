@@ -6,7 +6,7 @@ import { isBusy, isUnreachable, providerFetch } from '../lib/providerFetch.js';
 import { Activation } from '../models/Activation.js';
 import { inTx } from '../lib/tx.js';
 import { User } from '../models/User.js';
-import { daisyPrices, daisyProvider } from './daisysms.js';
+import { daraPrices, daraProvider } from './darasms.js';
 import { fivesimProvider } from './fivesim.js';
 import { herosmsProvider } from './herosms.js';
 import { manesmsProvider } from './manesms.js';
@@ -128,10 +128,10 @@ const adapters: Record<NumberServerId, () => Promise<Omit<NumberCatalog, 'server
     };
   },
 
-  // DaisySMS: USA numbers only. getPrices is a flat list { serviceCode: { cost, count, multi } } with no
+  // DaraSMS: USA numbers only. getPrices is a flat list { serviceCode: { cost, count, multi } } with no
   // display names, so the code ("amazon", "aws"...) is shown as the name.
   daisysms: async () => {
-    const prices = await daisyPrices();
+    const prices = await daraPrices();
     return {
       countries: [{ id: '187', name: 'United States' }],
       // The price list is the service list, so the naira price and stock ride along (no second call).
@@ -209,7 +209,7 @@ export async function warmCatalogs(): Promise<void> {
 
 /** Servers we can buy from. Add a server here (and to BUYABLE_SERVERS in shared) once its provider file exists. */
 const providers: Partial<Record<NumberServerId, BuyProvider>> = {
-  daisysms: daisyProvider,
+  daisysms: daraProvider,
   textverified: textverifiedProvider,
   herosms: herosmsProvider,
   smsbower: smsbowerProvider,
@@ -375,7 +375,7 @@ export async function getMine(userId: string, id: string) {
 
 /**
  * The user is finished with a number whose code arrived: tell the provider (where it has such a call, e.g.
- * DaisySMS status 6) so the number is released. Best effort: the code is already ours, so this never fails the user.
+ * DaraSMS status 6) so the number is released. Best effort: the code is already ours, so this never fails the user.
  */
 export async function markDone(userId: string, id: string) {
   const activation = await mine(userId, id);

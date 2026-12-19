@@ -37,6 +37,6 @@ export interface BuyProvider {
   status(id: string): Promise<ProviderStatus>;
   /** true = the provider cancelled it (so we may refund). false = it can't be cancelled (e.g. the code arrived). */
   cancel(id: string): Promise<boolean>;
-  /** Optional: tell the provider we're finished with a number whose code arrived (DaisySMS status 6). */
+  /** Optional: tell the provider we're finished with a number whose code arrived (DaraSMS status 6). */
   done?(id: string): Promise<void>;
 }

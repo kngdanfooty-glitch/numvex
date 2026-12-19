@@ -40,6 +40,16 @@ describe('provider credentials from the admin panel', () => {
     }
   });
 
+  it('a login saved or set under the old DaisySMS name still works as DARASMS_API_KEY', async () => {
+    process.env.DAISYSMS_API_KEY = 'old-name-key';
+    delete process.env.DARASMS_API_KEY;
+    expect(cred('DARASMS_API_KEY')).toBe('old-name-key');
+    process.env.DARASMS_API_KEY = 'new-name-key';
+    expect(cred('DARASMS_API_KEY')).toBe('new-name-key');
+    delete process.env.DAISYSMS_API_KEY;
+    delete process.env.DARASMS_API_KEY;
+  });
+
   it('saves encrypted, never returns the secret, and the server uses it over .env', async () => {
     const c = await admin();
     process.env.PEAKERR_API_KEY = 'from-env-0000';

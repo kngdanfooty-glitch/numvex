@@ -7,7 +7,7 @@ vi.mock('../lib/mailer.js', () => ({ sendCodeEmail: async () => {} }));
 import { buildApp } from '../app.js';
 import { User } from '../models/User.js';
 import { Activation } from '../models/Activation.js';
-import { resetDaisyPricesCache } from '../services/daisysms.js';
+import { resetDaraPricesCache } from '../services/darasms.js';
 import { resetSmspoolCache } from '../services/smspool.js';
 import { resetJuicyCache } from '../services/juicysms.js';
 import { resetFivesimCache } from '../services/fivesim.js';
@@ -19,25 +19,25 @@ import { ACCESS_COOKIE, signAccessToken } from '../lib/tokens.js';
 
 const app = buildApp();
 
-// A fake DaisySMS: answers by action, so each test decides what the provider says.
+// A fake DaraSMS: answers by action, so each test decides what the provider says.
 let provider: Record<string, string>;
-let daisyUrls: URL[];
+let daraUrls: URL[];
 beforeEach(() => {
   resetFivesimCache();
   resetJuicyCache();
   resetSmspoolCache();
   resetPollCooldowns();
-  resetDaisyPricesCache();
-  process.env.DAISYSMS_API_KEY = 'test-key';
+  resetDaraPricesCache();
+  process.env.DARASMS_API_KEY = 'test-key';
   provider = {
     getPrices: JSON.stringify({ amazon: { cost: 0.3, count: 10, multi: 1 } }),
     getNumber: 'ACCESS_NUMBER:555:12025550123',
     getStatus: 'STATUS_WAIT_CODE',
     setStatus: 'ACCESS_CANCEL',
   };
-  daisyUrls = [];
+  daraUrls = [];
   vi.stubGlobal('fetch', async (url: string) => {
-    daisyUrls.push(new URL(url));
+    daraUrls.push(new URL(url));
     const action = new URL(url).searchParams.get('action')!;
     return new Response(provider[action] ?? 'BAD_ACTION');
   });
@@ -65,20 +65,20 @@ async function loggedInUser(balanceKobo: number) {
 /** Make an activation look 6 minutes old, so the 5-minute cancel lock is over. */
 const ageActivation = (id: unknown) => Activation.collection.updateOne({ _id: new mongoose.Types.ObjectId(String(id)) }, { $set: { createdAt: new Date(Date.now() - 6 * 60_000) } });
 
-describe('numbers: DaisySMS buying', () => {
+describe('numbers: DaraSMS buying', () => {
   it('quotes the naira price', async () => {
     const { cookie } = await loggedInUser(0);
     const res = await request(app).get('/api/v1/numbers/servers/daisysms/price?service=amazon').set('Cookie', cookie).expect(200);
     expect(res.body).toEqual({ costKobo: COST, stock: 10 });
   });
 
-  it('asks DaisySMS for the price list once for several quotes in a row', async () => {
+  it('asks DaraSMS for the price list once for several quotes in a row', async () => {
     const { cookie } = await loggedInUser(0);
     for (let i = 0; i < 5; i++) await request(app).get('/api/v1/numbers/servers/daisysms/price?service=amazon').set('Cookie', cookie).expect(200);
-    expect(daisyUrls.filter((u) => u.searchParams.get('action') === 'getPrices').length).toBe(1);
+    expect(daraUrls.filter((u) => u.searchParams.get('action') === 'getPrices').length).toBe(1);
   });
 
-  it('keeps showing prices from the last good list when DaisySMS says RATE_LIMIT_EXCEEDED', async () => {
+  it('keeps showing prices from the last good list when DaraSMS says RATE_LIMIT_EXCEEDED', async () => {
     const { cookie } = await loggedInUser(0);
     await request(app).get('/api/v1/numbers/servers/daisysms/price?service=amazon').set('Cookie', cookie).expect(200);
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -112,7 +112,7 @@ describe('numbers: DaisySMS buying', () => {
     expect((await User.findById(user._id))!.balanceKobo).toBe(500);
   });
 
-  it('gives the buyer at most 7 minutes to wait, even though DaisySMS itself would hold the number for 15', async () => {
+  it('gives the buyer at most 7 minutes to wait, even though DaraSMS itself would hold the number for 15', async () => {
     const MIN = 60_000;
     const { cookie } = await loggedInUser(COST + 500);
     const before = Date.now();
@@ -148,7 +148,7 @@ describe('numbers: DaisySMS buying', () => {
     expect((await User.findById(user._id))!.balanceKobo).toBe(COST);
   });
 
-  it("tells the user the server is unavailable (not 'no numbers') when our own DaisySMS balance is empty, and refunds", async () => {
+  it("tells the user the server is unavailable (not 'no numbers') when our own DaraSMS balance is empty, and refunds", async () => {
     provider.getNumber = 'NO_MONEY';
     const { user, cookie } = await loggedInUser(COST);
     const res = await request(app).post('/api/v1/numbers/servers/daisysms/buy').set('Cookie', cookie).send({ service: 'amazon' });
@@ -161,7 +161,7 @@ describe('numbers: DaisySMS buying', () => {
     const { cookie } = await loggedInUser(COST);
     const bought = await request(app).post('/api/v1/numbers/servers/daisysms/buy').set('Cookie', cookie).send({ service: 'amazon' });
     provider.getStatus = 'STATUS_OK:123456';
-    await runPollSweep(); // the job asks DaisySMS and writes the code to the database; the page then just reads it
+    await runPollSweep(); // the job asks DaraSMS and writes the code to the database; the page then just reads it
     const res = await request(app).get(`/api/v1/numbers/activations/${bought.body.activation.id}`).set('Cookie', cookie).expect(200);
     expect(res.body.activation).toMatchObject({ status: 'completed', code: '123456' });
   });
@@ -321,7 +321,7 @@ const connectTimeout = () => Object.assign(new TypeError('fetch failed'), { caus
 
 describe('numbers: refund job, mark as done, flaky networks', () => {
   const MIN = 60_000;
-  /** A pending DaisySMS number for a fresh user, expiring `expiresInMs` from now (negative = already expired). */
+  /** A pending DaraSMS number for a fresh user, expiring `expiresInMs` from now (negative = already expired). */
   async function pendingNumber(expiresInMs: number, providerOrderId = '555', balance = 0) {
     const u = await loggedInUser(balance);
     const a = await Activation.create({
@@ -344,7 +344,7 @@ describe('numbers: refund job, mark as done, flaky networks', () => {
   it('job cancels an expired number at the provider, then refunds', async () => {
     const n = await pendingNumber(-5 * MIN); // provider: still waiting, and cancel works
     await runRefundSweep();
-    expect(daisyUrls.some((u) => u.searchParams.get('action') === 'setStatus' && u.searchParams.get('status') === '8')).toBe(true);
+    expect(daraUrls.some((u) => u.searchParams.get('action') === 'setStatus' && u.searchParams.get('status') === '8')).toBe(true);
     expect(await statusOf(n.id)).toBe('cancelled');
     expect(await walletOf(n)).toBe(COST);
   });
@@ -359,7 +359,7 @@ describe('numbers: refund job, mark as done, flaky networks', () => {
   });
 
   it('job does not refund when the provider cannot cancel and the number is still waiting', async () => {
-    provider.setStatus = 'ACCESS_READY'; // DaisySMS: "can't cancel"
+    provider.setStatus = 'ACCESS_READY'; // DaraSMS: "can't cancel"
     const n = await pendingNumber(-5 * MIN);
     await runRefundSweep();
     expect(await statusOf(n.id)).toBe('pending');
@@ -450,7 +450,7 @@ describe('numbers: refund job, mark as done, flaky networks', () => {
     await pendingNumber(-5 * MIN, '802'); // expired: the refund job's business, not the poll job's
     expect((await runPollSweep()).polled).toBe(1);
     expect((await runPollSweep()).polled).toBe(0); // just polled
-    expect(daisyUrls.filter((u) => u.searchParams.get('action') === 'getStatus').map((u) => u.searchParams.get('id'))).toEqual(['801']);
+    expect(daraUrls.filter((u) => u.searchParams.get('action') === 'getStatus').map((u) => u.searchParams.get('id'))).toEqual(['801']);
     expect((await runPollSweep(new Date(Date.now() + 5_000))).polled).toBe(0); // 5s later: still too soon
     expect((await runPollSweep(new Date(Date.now() + 15_000))).polled).toBe(1); // 15s later: due again
   });
@@ -468,7 +468,7 @@ describe('numbers: refund job, mark as done, flaky networks', () => {
     expect(await statusOf(fine.id)).toBe('completed');
   });
 
-  it('refunds when DaisySMS no longer knows the order (NO_ACTIVATION)', async () => {
+  it('refunds when DaraSMS no longer knows the order (NO_ACTIVATION)', async () => {
     provider.getStatus = 'NO_ACTIVATION';
     const n = await pendingNumber(10 * MIN);
     await runPollSweep();
@@ -503,15 +503,15 @@ describe('numbers: refund job, mark as done, flaky networks', () => {
     expect(await statusOf(n.id)).toBe('pending');
   });
 
-  it('mark as done tells DaisySMS status 6 once the code has arrived, and not before', async () => {
+  it('mark as done tells DaraSMS status 6 once the code has arrived, and not before', async () => {
     const waiting = await pendingNumber(10 * MIN, '700');
     await request(app).post(`/api/v1/numbers/activations/${waiting.id}/done`).set('Cookie', waiting.cookie).expect(200);
-    expect(daisyUrls.some((u) => u.searchParams.get('status') === '6')).toBe(false);
+    expect(daraUrls.some((u) => u.searchParams.get('status') === '6')).toBe(false);
 
     const got = await pendingNumber(10 * MIN, '701');
     await Activation.updateOne({ _id: got.id }, { status: 'completed', code: '123456' });
     await request(app).post(`/api/v1/numbers/activations/${got.id}/done`).set('Cookie', got.cookie).expect(200);
-    const done = daisyUrls.find((u) => u.searchParams.get('status') === '6')!;
+    const done = daraUrls.find((u) => u.searchParams.get('status') === '6')!;
     expect([done.searchParams.get('action'), done.searchParams.get('id')]).toEqual(['setStatus', '701']);
   });
 
@@ -569,7 +569,7 @@ describe('poll job protections: back-off and per-provider cap', () => {
     });
     return String(a._id);
   }
-  const statusCalls = () => daisyUrls.filter((u) => u.searchParams.get('action') === 'getStatus').length;
+  const statusCalls = () => daraUrls.filter((u) => u.searchParams.get('action') === 'getStatus').length;
 
   it('pauses a server that says RATE_LIMIT_EXCEEDED, resumes after the pause, and never refunds because of it', async () => {
     provider.getStatus = 'RATE_LIMIT_EXCEEDED';
@@ -590,14 +590,14 @@ describe('poll job protections: back-off and per-provider cap', () => {
   });
 
   it('pauses only the server that is rate limiting; others keep being polled', async () => {
-    provider.getStatus = 'RATE_LIMIT_EXCEEDED'; // DaisySMS is limiting us...
+    provider.getStatus = 'RATE_LIMIT_EXCEEDED'; // DaraSMS is limiting us...
     await waitingNumber('daisysms', '911');
     process.env.SMSBOWER_API_KEY = 'bk';
     const bowerId = await waitingNumber('smsbower', '912');
     vi.stubGlobal('fetch', async (url: string) => {
       const u = new URL(url);
       if (u.hostname.includes('smsbower')) return new Response('STATUS_WAIT_CODE');
-      daisyUrls.push(u);
+      daraUrls.push(u);
       return new Response('RATE_LIMIT_EXCEEDED');
     });
     await runPollSweep();
@@ -1384,7 +1384,7 @@ describe('numbers: a failed purchase is refunded, and a cancel is all-or-nothing
     spy.mockRestore();
     expect(res.status).toBe(500);
     expect((await User.findById(user._id))!.balanceKobo).toBe(COST * 2);
-    expect(daisyUrls.some((u) => u.searchParams.get('action') === 'setStatus')).toBe(true); // the number was given back to the provider
+    expect(daraUrls.some((u) => u.searchParams.get('action') === 'setStatus')).toBe(true); // the number was given back to the provider
   });
 
   it('a cancel marks the number cancelled and returns the money as ONE step: if the refund fails, nothing changes and a retry works', async () => {

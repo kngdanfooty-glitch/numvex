@@ -62,7 +62,7 @@ SMTP_HOST=mail.privateemail.com   SMTP_PORT=465
 SMTP_USER=no-reply@example.com    SMTP_PASS=...      # the mailbox address and its password
 EMAIL_FROM="NumVex <no-reply@example.com>"   # must be that same mailbox
 POCKETFI_MODE=live   POCKETFI_API_TOKEN=...   POCKETFI_BUSINESS_ID=...   POCKETFI_WEBHOOK_SECRET=...
-(+ the provider keys: TEXTVERIFIED_*, DAISYSMS, SMSPOOL, the boost panels, USD_NGN_RATE ...)
+(+ the provider keys: TEXTVERIFIED_*, DARASMS, SMSPOOL, the boost panels, USD_NGN_RATE ...)
 ```
 Then `chmod 600 .env`. In **Atlas → Network Access**, allow the VPS's IP address, or the API can't reach the database.
 

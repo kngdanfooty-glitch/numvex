@@ -30,7 +30,7 @@ export const numberServerIdSchema = z.enum(ALL_SERVER_IDS as [string, ...string[
 export interface CatalogItem {
   id: string;
   name: string;
-  /** Present when the server's list call already carries prices (DaisySMS does). */
+  /** Present when the server's list call already carries prices (DaraSMS does). */
   costKobo?: number;
   stock?: number;
 }

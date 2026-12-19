@@ -18,6 +18,10 @@ import { User } from '../models/User.js';
  *    again; the audit log records who copied or changed which name, never the value.
  */
 const cache = new Map<string, string>();
+// A login that was renamed keeps working under its old name (in .env or saved in the panel): new name -> old name.
+const OLD_NAMES: Record<string, string> = { DARASMS_API_KEY: 'DAISYSMS_API_KEY' };
+const saved = (name: string) => cache.get(name) || (OLD_NAMES[name] ? cache.get(OLD_NAMES[name]!) : undefined);
+const fromEnv = (name: string) => process.env[name] || (OLD_NAMES[name] ? process.env[OLD_NAMES[name]!] : undefined);
 let loadedAt = 0;
 const TTL_MS = 30_000;
 
@@ -46,7 +50,7 @@ export function cred(name: string): string | undefined {
     loadedAt = Date.now(); // one refresh at a time
     loadCredentials().catch((err) => console.error('[credentials] refresh failed:', (err as Error).message));
   }
-  return cache.get(name) || process.env[name] || (env as Record<string, unknown>)[name]?.toString() || undefined;
+  return saved(name) || fromEnv(name) || (env as Record<string, unknown>)[name]?.toString() || undefined;
 }
 
 /**
@@ -80,15 +84,15 @@ export async function credentialsView(): Promise<CredentialGroupView[]> {
   return CREDENTIAL_GROUPS.map((g) => ({
     ...g,
     fields: g.fields.map((f) => {
-      const saved = cache.get(f.name);
-      const value = saved || process.env[f.name] || undefined;
+      const savedValue = saved(f.name);
+      const value = savedValue || fromEnv(f.name) || undefined;
       const row = rows.get(f.name);
       return {
         ...f,
         isSet: Boolean(value),
-        source: saved ? ('admin' as const) : value ? ('env' as const) : ('none' as const),
+        source: savedValue ? ('admin' as const) : value ? ('env' as const) : ('none' as const),
         preview: value ? (f.secret ? mask(value) : value) : null,
-        updatedAt: row && saved ? (row as { updatedAt?: Date }).updatedAt?.toISOString() ?? null : null,
+        updatedAt: row && savedValue ? (row as { updatedAt?: Date }).updatedAt?.toISOString() ?? null : null,
       };
     }),
   }));
@@ -113,7 +117,7 @@ export async function saveCredential(adminId: string, body: SaveCredentialBody) 
 /** The value in use for one login, so a super admin can copy it. Needs their password and is written to the audit log. */
 export async function revealCredential(adminId: string, body: RevealCredentialBody) {
   await confirmPassword(adminId, body.password);
-  const value = cache.get(body.name) || process.env[body.name];
+  const value = saved(body.name) || fromEnv(body.name);
   if (!value) throw badRequest('credential_not_set', 'Nothing is set for this one.');
   await AdminAction.create({ adminId, module: 'settings', action: 'credential_copy', targetRef: body.name, details: { name: body.name } });
   return { value };
@@ -122,7 +126,7 @@ export async function revealCredential(adminId: string, body: RevealCredentialBo
 /** Remove the saved value: the server goes back to the .env value (or none). */
 export async function removeCredential(adminId: string, body: RemoveCredentialBody) {
   await confirmPassword(adminId, body.password);
-  await Credential.deleteOne({ name: body.name });
+  await Credential.deleteMany({ name: { $in: [body.name, ...(OLD_NAMES[body.name] ? [OLD_NAMES[body.name]!] : [])] } });
   await loadCredentials();
   await AdminAction.create({ adminId, module: 'settings', action: 'credential_remove', targetRef: body.name, details: { name: body.name } });
   return credentialsView();
